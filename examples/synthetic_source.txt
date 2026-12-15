@@ -1,0 +1,19 @@
+SYNTHETIC SOURCE — NOT EXPERIMENTAL DATA
+
+This text exists only to illustrate the deck_spec interface. It is not a research result and must never be used as a formal-case answer.
+
+Abstract
+The synthetic intervention reduced latency from 120 ms to 80 ms in the simulated cohort.
+
+1 Introduction
+The interface example asks whether a simulated intervention changes latency.
+
+2 Results
+The simulated latency was 80 ms, corresponding to 33.3% lower latency than 120 ms.
+Figure 1. Synthetic latency comparison; values are generated for interface testing only.
+
+3 Limitations
+No human participants or physical experiments were involved.
+
+Runtime fixture note
+The accompanying example specification assumes that tests/selftest.py (or equivalent setup code) has generated a two-page PDF containing these exact normalized quotes, a real template, and a starting deck. This .txt file is not itself accepted as PDF evidence. The displayed chart is a SYNTHETIC software fixture, not an experiment.
