@@ -1,0 +1,138 @@
+{
+  "schema": "p2d-outline/2",
+  "case_id": "example-synthetic-case",
+  "source_pdf": "/input/paper.pdf",
+  "template": "/input/template.pptx",
+  "starting_deck": "/input/starting_deck.pptx",
+  "target_slide_count": 4,
+  "language": "en",
+  "audience": "lab meeting",
+  "time_minutes": 4,
+  "output_contract": ["editable_presentation", "evidence_map", "rendered_pdf", "visual_review"],
+  "font_policy": {
+    "title_pt": 30.0,
+    "body_pt": 20.0,
+    "caption_pt": 11.0,
+    "table_pt": 18.0,
+    "title_min_pt": 26.0,
+    "body_min_pt": 18.0
+  },
+  "slides": [
+    {
+      "id": "S01",
+      "role": "title",
+      "title": "Synthetic latency example for interface testing",
+      "claim": "A synthetic example used only to test the paper-to-deck workflow.",
+      "subtitle": "A synthetic example used only to test the paper-to-deck workflow.",
+      "bullets": [],
+      "layout": "cover",
+      "evidence": [
+        {
+          "page": 1,
+          "kind": "text",
+          "section": "Title page",
+          "verbatim_quote": "Synthetic latency example for interface testing",
+          "status": "text_verified"
+        }
+      ],
+      "notes": {
+        "transition": "Open with the narrow purpose of this synthetic example and preview the evidence chain.",
+        "emphasis": "Stress that the fixture contains generated values, not a physical experiment.",
+        "question": "If asked why this example exists, point to its interface-testing purpose in the title block.",
+        "supplemental_evidence": "The source title page explicitly marks the paper as synthetic; do not generalise."
+      }
+    },
+    {
+      "id": "S02",
+      "role": "problem",
+      "title": "The example asks whether a simulated intervention changes latency",
+      "claim": "The example is explicitly synthetic and asks a narrow interface-testing question.",
+      "bullets": [
+        "The synthetic intervention reduced latency from 120 ms to 80 ms in the simulated cohort.",
+        "Values are generated for interface testing only."
+      ],
+      "layout": "bullets",
+      "evidence": [
+        {
+          "page": 1,
+          "kind": "text",
+          "section": "Abstract",
+          "verbatim_quote": "The synthetic intervention reduced latency from 120 ms to 80 ms in the simulated cohort.",
+          "status": "text_verified"
+        }
+      ],
+      "notes": {
+        "transition": "Move from the example's purpose to the single simulated comparison it reports.",
+        "emphasis": "Keep the units attached to both the baseline and the intervention values.",
+        "question": "If asked for the source of the numbers, return to the abstract sentence on page 1.",
+        "supplemental_evidence": "The abstract states the 120 ms baseline and 80 ms simulated intervention."
+      }
+    },
+    {
+      "id": "S03",
+      "role": "results",
+      "title": "The simulated intervention reduced latency from 120 ms to 80 ms",
+      "claim": "The intervention condition is reported as 33.3% lower latency than 120 ms.",
+      "bullets": [
+        "The simulated latency was 80 ms, corresponding to 33.3% lower latency than 120 ms.",
+        "Values are generated for interface testing only."
+      ],
+      "layout": "figure",
+      "evidence": [
+        {
+          "page": 2,
+          "kind": "figure",
+          "section": "Results",
+          "figure": "Figure 1",
+          "verbatim_quote": "Figure 1. Synthetic latency comparison; values are generated for interface testing only.",
+          "source_bbox": [44.0, 246.0, 416.0, 525.3],
+          "status": "verified_visual",
+          "figure_id": "F01"
+        }
+      ],
+      "assets": [
+        {
+          "evidence_index": 0,
+          "figure_id": "F01",
+          "kind": "synthetic_data"
+        }
+      ],
+      "notes": {
+        "transition": "Connect the simulated cohort to the two-bar comparison and then preview the limitation.",
+        "emphasis": "Stress the 33.3% relative difference while keeping the 120 ms comparator explicit.",
+        "question": "If asked whether the bars are measured data, point to the generated-values statement in the caption.",
+        "supplemental_evidence": "The caption and page 2 state that the values are generated for interface testing only."
+      }
+    },
+    {
+      "id": "S04",
+      "role": "limitations",
+      "title": "The result is limited to the synthetic interface example",
+      "claim": "No human participants or physical experiments are involved.",
+      "bullets": [
+        "The simulated cohort was small and no human participants were involved.",
+        "The result is limited to the synthetic interface example."
+      ],
+      "layout": "bullets",
+      "evidence": [
+        {
+          "page": 2,
+          "kind": "text",
+          "section": "Limitations",
+          "verbatim_quote": "The result is limited to the synthetic interface example.",
+          "status": "text_verified"
+        }
+      ],
+      "notes": {
+        "transition": "Close on the boundary of the synthetic example rather than on a practical recommendation.",
+        "emphasis": "Make clear that no physical experiment or human participant was involved.",
+        "question": "If asked about generalisation, return to the limitation sentence and decline to extend beyond it.",
+        "supplemental_evidence": "Page 2 states both the small simulated cohort and the synthetic-interface limitation."
+      }
+    }
+  ],
+  "meta": {
+    "example_only": true,
+    "note": "Replace every string with text actually present in the case PDF; the fixture is illustrative and does not ship with source files."
+  }
+}

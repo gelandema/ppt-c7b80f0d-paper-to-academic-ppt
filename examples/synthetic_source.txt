@@ -1,6 +1,6 @@
 SYNTHETIC SOURCE — NOT EXPERIMENTAL DATA
 
-This text exists only to illustrate the deck_spec interface. It is not a research result and must never be used as a formal-case answer.
+This text exists only to illustrate the outline.json interface. It is not a research result and must never be used as a formal-case answer.
 
 Abstract
 The synthetic intervention reduced latency from 120 ms to 80 ms in the simulated cohort.

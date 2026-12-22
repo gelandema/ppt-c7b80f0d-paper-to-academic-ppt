@@ -1,119 +1,109 @@
-# Evidence-traceable Paper → Academic PPT Skill
+# Evidence-traceable Paper → Academic PPT Skill (v2)
 
-A local Harbor Skill that turns an **actual research PDF plus a real organizer-provided template/starting deck** into an editable academic presentation. It separates narrative authoring (the Agent's job) from deterministic evidence, template, packaging and rendering checks (the scripts' job).
+A local Harbor Skill that turns an **actual research paper plus the organizer's real template/starting deck** into an editable academic presentation. The Agent authors the narrative; deterministic scripts handle page-anchored evidence, template inheritance, numeric/unit checks, real Office rendering, visual-review records and dynamic contract binding.
 
-The submission contains text code/specification documentation only. It contains no paper binary, PowerPoint template, source figure, prepared formal answer, formal result, account credential or repository dependency.
+The submitted package contains text code, specifications and synthetic examples only: **no paper binary, template, source figure, prepared formal answer, formal result, credential or benchmark score**.
 
-## Install
+## Install and dependencies
 
-Install the directory as `/skills/weekly-skill`; its `SKILL.md` has the required `name: weekly-skill` frontmatter. Work in `/app/work`, write case deliverables to `/app/output`, and read actual case inputs from `/input` under the Harbor contract.
-
-Runtime dependencies:
+Install this directory as `/skills/weekly-skill` (it carries `name: weekly-skill` in `SKILL.md` frontmatter). Inputs are read from `/input`, work is in `/app/work`, deliverables go to `/app/output`.
 
 - Python 3.10+;
-- `python-pptx` (tested with 1.0.2), `PyMuPDF` (tested with 2.2), Pillow and Matplotlib;
-- LibreOffice Impress with `soffice`, used for actual PDF export.
+- `python-pptx` (tested 1.0.x), `PyMuPDF` (tested 1.2x), Pillow;
+- `python-docx` only when the source is DOCX;
+- LibreOffice Impress (`soffice`) for real PDF/PNG rendering.
 
-The renderer auto-detects `soffice` through `PATH`, `SOFFICE`, `LIBREOFFICE_PROGRAM`, `LIBREOFFICE_HOME`, standard application locations and Windows registry entries. No author-specific application path is embedded. An explicit `--soffice EXECUTABLE` is available for an unusual local installation; missing detection/rendering is reported as partial, not simulated.
+`soffice` is auto-detected through `PATH`, `SOFFICE`, `LIBREOFFICE_PROGRAM`, `LIBREOFFICE_HOME`, standard locations and the Windows registry. If rendering is unavailable, the PPTX is still produced, but the result is reported as `partial`; no preview PNG is fabricated.
 
-## Four-command workflow
-
-Always read the official task/case/output contract first.
+## Four-step workflow
 
 ```bash
-python /skills/weekly-skill/resources/inspect_sources.py \
+python3 /skills/weekly-skill/resources/run_case.py prepare \
   --case /input/case.json --task /input/task.md \
-  --out /app/work/source-inventory
+  --work /app/work --out /app/output
 
-python /skills/weekly-skill/resources/build_deck.py \
-  --spec /app/work/deck_spec.json --out /app/output
+# Agent reads brief.md / source.json / figures.json and rewrites /app/work/outline.json
+python3 /skills/weekly-skill/resources/run_case.py render --work /app/work --out /app/output
 
-python /skills/weekly-skill/resources/verify_deck.py \
-  --spec /app/output/deck_spec.json \
-  --deck /app/output/presentation.pptx --out /app/output
+# Agent opens rendered/contact-sheet.png or every rendered/slide-*.png
+python3 /skills/weekly-skill/resources/run_case.py review --out /app/output --pages all \
+  --note "checked every rendered page ..."
 
-python /skills/weekly-skill/resources/harbor_case.py finalize \
-  --case /input/case.json --task /input/task.md --output-dir /app/output
+python3 /skills/weekly-skill/resources/run_case.py finish \
+  --case /input/case.json --task /input/task.md --work /app/work --out /app/output
 ```
 
-Between commands 1 and 2, the Agent reads the full paper and writes `deck_spec.json`; it does not copy paragraph blocks into slides. Between 3 and 4, the Agent opens actual rendered PNGs and reviews both layout and scientific fidelity. See [SKILL.md](SKILL.md) and [the specification guide](resources/spec-guide.md).
+`prepare` writes an evidence-grounded, buildable draft (`meta.draft=true`); this gives a safe baseline but is **not** the delivered narrative. Between `prepare` and `render`, the Agent must rewrite page titles/claims/bullets/notes from the full paper. Between `render` and `finish`, the Agent must actually inspect the rendered pages. See [SKILL.md](SKILL.md) and [the outline/evidence specification](resources/spec-guide.md).
 
 ## What the stages do
 
-### Source inspection
+### 1. Source pack and candidate figures
 
-Recursively inventories actual PDF/PPTX/POTX inputs, calculates hashes, and records:
+- Inventories actual PDF/PPTX/POTX/DOCX/TXT inputs with SHA-256 and reports encrypted/unreadable/no-text status.
+- Extracts per-page text, text-block boxes, caption/section candidates and a numeric inventory with physical page anchors.
+- Detects caption-led figure/table regions, unions image/vector drawing boxes, merges wrapped caption continuation blocks, clips the actual page at 240 DPI and writes `figures.json` plus page previews. Every candidate carries `needs_review=true`.
+- Inspects real template/starting-deck masters, layouts, placeholders, page size, theme fonts/colors and existing slides.
+- Writes `source.json`, `brief.md`, `figures.json` and a deterministic `outline.json` baseline.
 
-- encrypted/unreadable/page-count/text-extraction status explicitly;
-- per-page text, physical page numbers, text block boxes, caption candidates and section candidates;
-- slide size, masters and global layout indices, placeholder types/geometry, theme fonts, run fonts, starting-slide content and notes.
+### 2. Evidence-grounded draft
 
-Outputs: `paper-inventory.json`, `fulltext-by-page.json`, and `ppt-inventory.json`. Caption/section candidates are navigation aids, not pre-interpreted answers.
+The draft uses exact page text only, assigns a sensible role sequence for the target count, selects candidate evidence/figures, and writes non-copy notes templates. It keeps `meta.draft=true` so the Agent knows to rewrite it. Missing evidence is never filled with invented text.
 
-### Deterministic deck construction
+### 3. Deck composition
 
-The Agent-authored `deck_spec.json` controls language, audience, time, exact slide count, font minima, layouts, one claim per page, concise bullets, exact evidence and non-repetitive presenter notes.
+The Agent-authored `outline.json` drives native, editable PowerPoint content. The builder:
 
-The builder:
+- validates exact page count, one claim per content page, page-level evidence, verbatim page quotes, real figure/table labels, numeric/unit provenance, safe derived arithmetic, notes overlap and input hashes;
+- keeps the real master/layout/theme/page size/footer placeholders; rewrites an equal-count starting deck by index (clearing sample content) or creates slides from its real layouts; falls back to a neutral 16:9 theme only when no usable template exists;
+- creates editable title text, role chip, claim band, bullet/card content, metric cards, pipeline arrows, comparison panels, native tables, figure captions and source locators; figures remain real page crops;
+- re-rasterizes each declared crop at 300 DPI, verifies its declared label and caption in the crop text, records whether the crop needs visual confirmation, and fails rather than emitting a wrong figure;
+- refuses to shrink below title/body minima: overflow returns `BUILD REJECTED` with the page and field to edit;
+- writes `presentation.pptx`, `evidence-map.json`, `slide-plan.json`, `font-template.json`, `changes.json`, `deck_spec.json`, `rerun.py`, `run.json` and an initial `result.json`.
 
-- validates every normalized verbatim quote against its cited physical PDF page;
-- requires page-level locators for every displayed number and associated unit;
-- requires explicit nontext status and distinguishes experimental data from schematics/synthetic examples;
-- clips only declared, nonblank, correctly labelled source regions at 300 DPI, including their actual number/caption;
-- rewrites an equal-count starting deck by index, or creates output-only slides from real layouts; original input hashes must remain unchanged;
-- retains real masters/layouts/theme/page size and footer placeholders, using editable title/body placeholders and labels;
-- raises an overflow/placeholder error rather than shrinking below the official/default font minima or deleting content.
+### 4. Independent audit, real render and review
 
-### Independent verification and rendering
+`audit_deck.py` does not trust the builder. It reopens the ZIP/PPTX and original PDF, then checks slide count, master/layout/theme/page size, editable title/claim/bullets, font minima, notes separation/overlap, evidence quotes and labels, numeric tokens/units on cited pages, crop-pixel provenance, and actual page images.
 
-The verifier does not trust the builder's evidence map. It reopens the PPTX and original PDF and checks ZIP integrity, exact slide count, source master/layout/theme relationship, editable shapes, notes separation, evidence quotes/pages, numeric/unit locators, figure numbers/boxes and embedded media.
+LibreOffice exports a real PDF; PyMuPDF rasterizes every page into `rendered/slide-NNN.png`; the audit checks page count, expected editable text in the render, replacement glyphs, page bounds, blank pages and builds `rendered/contact-sheet.png`. `visual-review.json` remains absent/partial until the Agent records that the actual contact sheet or every PNG was opened.
 
-`soffice --headless` exports a real PDF. PyMuPDF then rasterizes every PDF page into `slide-NNN.png`, checking page count, expected visible text, replacement glyphs, text blocks outside page bounds and blank pages. Runtime font availability and LibreOffice version are recorded. Conversion/font/rendering failures yield partial or failed status.
-
-These are technical checks, **not scientific peer review or a quality score**. The Agent still has to inspect the rendered PNGs and compare narrative/attribution/limitations with the full source.
-
-### Contract finalization
-
-The reused Harbor adapter restores `case_id`, binds all original `output_contract` fields, records input provenance and artifact hashes, and changes incomplete success-like results to `partial` with null unresolved fields. No benchmark score or comparison is invented.
+`finalize_result.py` binds all original `output_contract` fields from the actual outputs, records unresolved fields as `null`, includes input provenance and artifact hashes, and writes `ok` only when technical checks, real rendering, all-page visual review and contract binding are complete. Otherwise it writes `partial`/`failed` with concrete exceptions. It never invents a score, baseline comparison or efficiency number.
 
 ## Runtime outputs
 
 | File | Purpose |
 |---|---|
-| `presentation.pptx` | Editable source deck using actual template/layouts |
-| `evidence-map.json` | Per-slide claims, exact evidence, quote status, visual status and numeric/unit locators |
-| `slide-plan.json` | Audience/language/time/count and ordered claims/layouts |
-| `font-template.json` | Font policy, no-shrink status, page size, master/layout/template record |
-| `changes.json` | Input hashes and indexed slide rewrite/addition changes |
-| `deck_spec.json`, `rerun.py`, `run.json` | Frozen resolved spec, reproduction entry point, versions/hashes/timing/status |
-| `verification.json` | Independent technical findings and honest status |
-| `render-report.json` | Actual renderer/version, PDF hash, per-page PNG/render/text/bounds diagnostics |
-| `rendered/presentation.pdf`, `rendered/slide-*.png` | Actual export and page previews |
-| `result.json` | Dynamic official contract, sources, uncertainties, artifact links and scientific-quality disclaimer |
+| `presentation.pptx` | Editable deck using actual template/layout/theme |
+| `rendered/presentation.pdf`, `rendered/slide-*.png`, `rendered/contact-sheet.png` | Actual LibreOffice render and page previews |
+| `evidence-map.json` | Per-slide claims, evidence, quote/label status, asset provenance, numeric/unit audit |
+| `slide-plan.json` / `deck_spec.json` | Ordered slide plan and frozen resolved outline |
+| `font-template.json` | Font minima, page size, master/layout/theme record |
+| `changes.json` | Input hashes, starting-deck rewrite/create operation and per-slide change log |
+| `verification.json` / `render-report.json` | Independent technical findings and actual renderer diagnostics |
+| `visual-review.json` | Author-recorded page review, PNG/contact-sheet hashes |
+| `speaker-notes.md` | Full presenter notes with evidence anchors |
+| `timing.json` / `run.json` / `rerun.py` | Observed timestamps, run record, reproduction entry |
+| `result.json` | Dynamic official contract, sources, exceptions, limitations, artifact hashes |
 
-`status: passed` means the implemented technical checks passed only. `partial` records unresolved evidence/fonts/render/contract limits; `failed` records deterministic structural/evidence failures. Source figure clips remain raster even though all generated titles/body/labels are editable PowerPoint shapes.
+`candidate_visual` or `needs_review` assets are warnings, not passes: the final status becomes `partial` until the Agent opens the actual crop and promotes it to `verified_visual` (or replaces/removes it).
 
-## Synthetic example and tests
+## Synthetic example and self-test
 
 - [`examples/synthetic_source.txt`](examples/synthetic_source.txt) is explicitly **SYNTHETIC — NOT EXPERIMENTAL DATA**.
-- [`examples/deck_spec.example.json`](examples/deck_spec.example.json) illustrates the full interface with generated paths; it is not a formal case or usable PDF evidence by itself.
-- [`tests/selftest.py`](tests/selftest.py) generates the synthetic PDF, theme/master/layout template and starting deck at runtime in a temporary directory.
+- [`examples/outline.example.json`](examples/outline.example.json) illustrates the full outline/evidence interface; it is illustrative, not a formal answer or usable PDF evidence.
+- `tests/selftest.py` generates the synthetic PDF, 16:9 template and starting deck at runtime in a temporary directory, then exercises prepare → author → render → audit → review → finish, all rich layouts, and negative evidence cases.
 
 ```bash
-python /skills/weekly-skill/tests/selftest.py
-# Optional local retention for visual inspection:
-python /skills/weekly-skill/tests/selftest.py --work-dir /app/work/inspection
+python3 /skills/weekly-skill/tests/selftest.py
+python3 /skills/weekly-skill/tests/selftest.py --work-dir /tmp/p2d-selftest   # retain synthetic outputs for inspection
 ```
 
-The suite has **19 checks: 4 positive integration checks and 15 negative rejection/audit checks**. Positive coverage includes indexed starting-deck rewrite, a real 300-DPI page clip, exact evidence/numeric map, separate notes, editability, exact page count, headless PDF plus both PNGs, and final dynamic contract completion. Negative coverage includes fake quote, wrong-page numbers, wrong unit, wrong figure bbox, schematic/data relabelling, missing evidence, copied notes, excess slides, missing placeholders, overflow, encrypted/textless PDF, corrupt template, tampered rendered text and unresolved result contract.
-
-Retention writes synthetic binaries only to the requested inspection directory, never into the Skill package. The test does not compare against a base Agent, certify science or predict formal Harbor scores.
+Retained binaries are written only to the requested temporary directory, never into the Skill package. The self-test does not compare against a base Agent, certify science or predict Harbor scores.
 
 ## Scope and limitations
 
-- Quote checks establish location, not whether an Agent's interpretation is scientifically valid.
-- Exact text extraction is unavailable for encrypted/textless inputs; the scripts do not pretend OCR is exact source text. Such cases remain partial/unreadable.
-- Image-only equations or chart values require manual verification/limitation; they are not reconstructed or made data-editable.
-- Text-fit estimation plus rendered-PDF checks cannot identify every aesthetic defect. Actual PNG viewing is mandatory.
-- Complex official constraints may be mutually incompatible; the correct result is an explicit error/partial report, not silent content loss.
-- Only a local synthetic integration run is supplied by the author. No formal cases, hidden whiteboards, base-Agent comparisons or benchmark scores are included.
+- Quote checks establish page location, not whether the Agent's interpretation is correct.
+- Encrypted/scanned/no-text inputs cannot yield exact quotes; the correct result is `partial`/`failed`, not invented text.
+- Figure values read visually require explicit `transcription`; they are not silently treated as text.
+- Text-fit estimation plus rendered-PDF checks cannot catch every aesthetic defect; actual PNG viewing is mandatory.
+- Conflicting official constraints should produce an explicit error/partial record rather than silent content loss.
+- No formal/hidden case outputs, baseline comparisons or benchmark scores are shipped.
