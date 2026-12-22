@@ -218,6 +218,9 @@ def parse_case_constraints(case, task_text, input_root):
             r"(?i)(?:exactly|precisely|fixed(?:\s+at)?|total\s+of|at\s+least)\s*(\d+)\s*(?:slides?|pages?)",
             r"(?:固定(?:为)?|恰好|正好|总共?|共|准确(?:地)?)\s*(\d+)\s*(?:页|张|页幻灯片)",
             r"(\d+)\s*(?:页|张)(?:的)?(?:定稿|成品|汇报)?(?:幻灯片)?(?:，|,)?\s*(?:固定|必须|不多不少)",
+            r"(?i)(?:create|make|prepare|build|deliver|produce|generate|design)\s+(?:a|an|the)?\s*(?:[\w-]+\s+){0,3}?(\d+)[\s-]*(?:slides?|pages?)",
+            r"(?i)(\d+)[\s-]*(?:slides?|pages?)\s+(?:deck|presentation|ppt|talk)",
+            r"(\d+)\s*页(?:的)?\s*(?:PPT|幻灯片|汇报|演示)",
         ]
         for pat in patterns:
             m = re.search(pat, text, re.I)

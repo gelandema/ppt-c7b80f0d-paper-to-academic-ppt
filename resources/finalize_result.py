@@ -440,6 +440,23 @@ def finalize(case_path, task_path, out_dir):
     unresolved = []
     for name, schema in fields:
         current = result.get(name)
+        kind = expected_type(schema)
+        # If a contract explicitly asks for an object/array and the base value is a JSON
+        # artifact path, bind the parsed object rather than leaving a path string.
+        if isinstance(current, str) and kind in {"object", "array"} and current.endswith(".json"):
+            json_path = out_dir / current
+            if json_path.is_file():
+                loaded = load_json(json_path)
+                if kind == "array":
+                    if isinstance(loaded, list):
+                        result[name] = loaded
+                    elif isinstance(loaded, dict) and name in {"evidence_map", "content_map"}:
+                        result[name] = loaded.get("slides", [loaded])
+                    else:
+                        result[name] = [loaded]
+                else:
+                    result[name] = loaded
+                continue
         if current is None or (isinstance(current, (str, list, dict)) and not current):
             value = resolve_value(name, schema, ctx)
             if value is not None and value != "" and value != []:

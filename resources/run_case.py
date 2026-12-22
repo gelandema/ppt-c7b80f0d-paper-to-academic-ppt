@@ -46,12 +46,23 @@ def cmd_prepare(args):
             "uncertainty": source.get("warnings", [])[:10],
             "output_contract": source.get("output_contract"),
         })
+    # Build the evidence-grounded baseline immediately (no Office render yet). This gives
+    # the Agent an early editable deliverable even if later authoring is interrupted.
+    draft_build = None
+    try:
+        from compose_deck import build as build_deck
+        draft_build = build_deck(outline_path, out, source_dir / "source.json")
+    except Exception as exc:  # noqa: BLE001
+        source.setdefault("warnings", []).append("draft build failed: " + str(exc))
+        dump_json(source_dir / "source.json", source)
+        draft_build = {"status": "failed", "error": str(exc)[:300]}
     print(json.dumps({
         "status": status, "case_id": source.get("case_id"), "paper_status": source.get("paper", {}).get("status"),
         "pages": source.get("paper", {}).get("page_count"),
         "target_slides": source.get("constraints", {}).get("target_slide_count"),
         "figures": len(source.get("figures", [])), "outline": str(outline_path),
         "source": str(source_dir / "source.json"), "brief": str(source_dir / "brief.md"),
+        "draft_build": draft_build,
         "next": "Read brief.md/source.json, rewrite outline.json (remove meta.draft), then run render.",
     }, ensure_ascii=False))
     return 0 if source.get("paper", {}).get("status") in {"ok", "partial"} else 2

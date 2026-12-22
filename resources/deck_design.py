@@ -11,7 +11,7 @@ import math
 from pathlib import Path
 
 from pptx.dml.color import RGBColor
-from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR, MSO_SHAPE_TYPE
+from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR, MSO_SHAPE_TYPE, PP_PLACEHOLDER
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN, MSO_AUTO_SIZE
 from pptx.oxml.ns import qn
 from pptx.util import Inches, Pt
@@ -45,6 +45,15 @@ def _is_title(ph):
 def _is_body(ph):
     t = str(ph.placeholder_format.type).upper()
     return any(x in t for x in ("BODY", "OBJECT", "CONTENT")) and "TITLE" not in t
+
+
+def _is_chrome(ph):
+    """Footer/date/slide-number/header placeholders belong to the template and must survive."""
+    try:
+        ptype = ph.placeholder_format.type
+    except Exception:
+        return False
+    return ptype in {PP_PLACEHOLDER.FOOTER, PP_PLACEHOLDER.SLIDE_NUMBER, PP_PLACEHOLDER.DATE, PP_PLACEHOLDER.HEADER}
 
 
 def _effective_geom(shape, slide):
@@ -311,7 +320,7 @@ class DeckDesigner:
     def _remove_body_placeholder(self, slide):
         geom = None
         for shape in list(slide.shapes):
-            if getattr(shape, "is_placeholder", False) and not _is_title(shape):
+            if getattr(shape, "is_placeholder", False) and not _is_title(shape) and not _is_chrome(shape):
                 shape_geom = _effective_geom(shape, slide)
                 if _is_body(shape) and geom is None and shape_geom:
                     geom = shape_geom
@@ -323,7 +332,7 @@ class DeckDesigner:
         for shape in list(slide.shapes):
             if not getattr(shape, "is_placeholder", False):
                 continue
-            if _is_title(shape):
+            if _is_title(shape) or _is_chrome(shape):
                 continue
             if getattr(shape, "has_text_frame", False):
                 shape.text_frame.clear()
