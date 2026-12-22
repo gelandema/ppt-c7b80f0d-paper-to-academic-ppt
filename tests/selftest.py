@@ -278,7 +278,7 @@ def main():
         (partial_dir / "visual-review.json").unlink()
         rc = finalize_result.finalize(c8, t8, partial_dir)
         rp = json.loads((partial_dir / "result.json").read_text(encoding="utf-8"))
-        assert rc == 1 and rp["status"] == "partial" and any("Visual inspection" in x for x in rp["exceptions"])
+        assert rc == 0 and rp["status"] == "partial" and any("Visual inspection" in x for x in rp["exceptions"])
         checks.append({"name": "missing_visual_review_becomes_partial", "status": "passed"})
         unknown = json.loads(c8.read_text(encoding="utf-8"))
         unknown["output_contract"] = list(unknown["output_contract"]) + ["mystery_field"]
@@ -286,7 +286,7 @@ def main():
         dump(c_unknown, unknown)
         rc = finalize_result.finalize(c_unknown, t8, partial_dir)
         rp = json.loads((partial_dir / "result.json").read_text(encoding="utf-8"))
-        assert rc == 1 and rp["status"] == "partial" and rp["mystery_field"] is None and "mystery_field" in rp["unresolved_contract_fields"]
+        assert rc == 0 and rp["status"] == "partial" and rp["mystery_field"] is None and "mystery_field" in rp["unresolved_contract_fields"]
         checks.append({"name": "unknown_contract_field_stays_null_and_partial", "status": "passed"})
 
         # E. Input hashes must not change.

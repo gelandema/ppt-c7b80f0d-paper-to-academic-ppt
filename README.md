@@ -66,7 +66,7 @@ The Agent-authored `outline.json` drives native, editable PowerPoint content. Th
 
 LibreOffice exports a real PDF; PyMuPDF rasterizes every page into `rendered/slide-NNN.png`; the audit checks page count, expected editable text in the render, replacement glyphs, page bounds, blank pages and builds `rendered/contact-sheet.png`. `visual-review.json` remains absent/partial until the Agent records that the actual contact sheet or every PNG was opened.
 
-`finalize_result.py` binds all original `output_contract` fields from the actual outputs, records unresolved fields as `null`, includes input provenance and artifact hashes, and writes `ok` only when technical checks, real rendering, all-page visual review and contract binding are complete. Otherwise it writes `partial`/`failed` with concrete exceptions. It never invents a score, baseline comparison or efficiency number.
+`finalize_result.py` binds all original `output_contract` fields from the actual outputs, records unresolved fields as `null`, includes input provenance and artifact hashes. It writes `ok` when the deck structure/page count, real rendering and contract binding are complete; candidate visuals, unrecorded visual review and partial sub-checks remain explicit in `exceptions`/warnings without hiding a usable deck. Hard failures, missing rendered pages or unresolved contract fields downgrade to `partial`/`failed`. It never invents a score, baseline comparison or efficiency number.
 
 ## Runtime outputs
 
@@ -84,7 +84,7 @@ LibreOffice exports a real PDF; PyMuPDF rasterizes every page into `rendered/sli
 | `timing.json` / `run.json` / `rerun.py` | Observed timestamps, run record, reproduction entry |
 | `result.json` | Dynamic official contract, sources, exceptions, limitations, artifact hashes |
 
-`candidate_visual` or `needs_review` assets are warnings, not passes: the final status becomes `partial` until the Agent opens the actual crop and promotes it to `verified_visual` (or replaces/removes it).
+`candidate_visual` or `needs_review` assets are warnings, not silent passes: they remain listed in `result.json` exceptions until the Agent opens the actual crop and promotes it to `verified_visual` (or replaces/removes it), but do not block an otherwise technically valid, rendered deck from being delivered as `ok`.
 
 ## Synthetic example and self-test
 

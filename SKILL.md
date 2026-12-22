@@ -47,7 +47,7 @@ python3 "$SKILL_DIR/resources/run_case.py" finish \
   --case /input/case.json --task /input/task.md --work /app/work --out /app/output
 ```
 
-`review` 只记录你确实做过的视觉检查；`finish` 绑定所有动态 `output_contract` 字段，写入 `result.json`、`speaker-notes.md`、`timing.json` 与 artifact 哈希。`status=ok` 需要技术校验、真实渲染、全页视觉记录和契约字段同时完成；否则必须是 `partial`（或 `failed`）并列出 `exceptions`。
+`review` 只记录你确实做过的视觉检查（没有视觉能力时不要伪造）；`finish` 绑定所有动态 `output_contract` 字段，写入 `result.json`、`speaker-notes.md`、`timing.json` 与 artifact 哈希。结构/页数/真实渲染/契约字段完成即写 `ok`；候选图、未记录视觉检查、部分子检查作为 `exceptions`/warnings 保留但不阻断交付；只有 deck 硬失败、缺少渲染页或契约字段无法解析时才写 `partial`/`failed`。`review` 是质量建议，不是成功交付的硬门。
 
 ## 第一步：读材料与模板，不要相信标签
 
@@ -110,7 +110,7 @@ python3 "$SKILL_DIR/resources/run_case.py" finish \
 - `page` 是 1 基物理页，不是印刷页码。`kind` 可用 `text|section|data|figure|table|equation|schematic|experimental_data|image|chart`。
 - 图/表的 `figure`/`table` 编号必须真实存在于所引页；不要用“看起来像”的编号。`verbatim_quote` 用于图/表时必须是**完整真实图注**，不是自己复述的句子。
 - 显示图片用 `assets`：`{"evidence_index":0,"figure_id":"F03","kind":"experimental_data"}`。`figure_id` 取自 `figures.json`；可覆盖 `crop_bbox`（PDF 点坐标）但必须包含声明的编号和完整图注。
-- `figures.json` 里的候选裁剪是自动生成的：先打开 `crop_path`，核对编号、完整图注、坐标轴/单位/图例、是否混入相邻栏。确认后把对应 evidence 的 `status` 改成 `verified_visual`，否则保留 `candidate_visual`（最终只能是 `partial`），或换更准确的 bbox/不用该图。
+- `figures.json` 里的候选裁剪是自动生成的：先打开 `crop_path`，核对编号、完整图注、坐标轴/单位/图例、是否混入相邻栏。确认后把对应 evidence 的 `status` 改成 `verified_visual`；未人工确认的候选会保留为 `candidate_visual` 并在 `result.json` 的 exceptions 中提示，不阻断已通过像素/标签核验的交付，但不要谎称已人工核对。
 - `kind` 必须区分 `experimental_data`、`schematic`、`synthetic_data`、`other_source_visual`。图注/上下文不确定时不要猜成实验数据。
 - 图内数值无法从文本层定位时，在对应 evidence 写 `"transcription": "Figure 3 中读到的原值：..."`，并明确这是视觉转录；不要伪造页码引文。由已有数值计算的派生值单独写 `derivations: [{"value":"33.3%","expression":"(120-80)/120"}]`，脚本会做安全算术核验。
 
@@ -164,7 +164,7 @@ python3 "$SKILL_DIR/resources/run_case.py" finish \
 `finish` 会：
 - 用实际 case_id 和 `output_contract` 逐字段绑定演示/PDF/预览/证据/计划/讲稿/变更/验证/渲染/视觉记录；
 - 无法从真实产物派生的字段保持 `null` 并列入 `unresolved_contract_fields`；
-- 仅在技术、渲染、全页视觉和契约均完成时写 `status: "ok"`；否则写 `partial`/`failed`，并在 `exceptions`/`limitations` 写明原因。
+- 只要结构/页数/真实渲染通过且契约字段均已绑定，就写 `status: "ok"`；候选图、未记录视觉检查、部分子检查写入 `exceptions`/`limitations`。硬失败、缺少渲染页或契约字段无法解析时才写 `partial`/`failed`。
 - 不要手写或编造 `result.json` 字段、分数、baseline 对照或未测得的效率数字。
 
 `result.json` 的核心字段：`case_id`、`status`、`pipeline_status`、`presentation_path`、`rendered_pdf`、`preview_pages`、`preview_contact_sheet`、`evidence_map`、`content_map`、`slide_plan`、`font_template`、`changes`、`run`、`verification`、`render_report`、`visual_review`、`speaker_notes`、`sources`、`input_provenance`、`artifacts`、`compliance_checks`、`exceptions`、`limitations`、`unresolved_contract_fields`。
@@ -179,7 +179,7 @@ python3 "$SKILL_DIR/resources/run_case.py" finish \
 | 图内数值 | 用 `transcription` 显式标注视觉转录；不伪造文本引文和页码 |
 | 模板打不开/无布局/无占位符 | 真实模板错误写入 `exceptions`；有可用布局才继续；无模板时使用中性 16:9 主题并记录 `neutral_theme` |
 | 设计器说标题/要点/图注装不下 | 精简文本、减少图片或换版式；不自动缩小到下限以下、不丢内容 |
-| 字体缺失 | 保留模板主题字体并记录运行时字体告警；关键标题缺字/替换风险进入 `partial` |
+| 字体缺失 | 保留模板主题字体并记录运行时字体告警；关键标题缺字/替换风险写入 `exceptions`，交付状态按实际渲染页是否完整判定 |
 | 页数超限/不够 | 在 `target_slide_count` 内重排；结果页优先于背景细节；绝不擅自加页或删证据 |
 | 渲染器缺失/转换失败 | 保留 PPTX 与日志，`status=partial` 并写明“未完成 Office 渲染”；不伪造 PNG |
 | `output_contract` 有未知字段 | 保持 `null`、列入 unresolved；不要把字段名臆造为成功值 |

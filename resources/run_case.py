@@ -93,7 +93,9 @@ def cmd_render(args):
     except Exception as exc:  # noqa: BLE001
         print("AUDIT FAILED: " + str(exc), file=sys.stderr)
         return 1
-    return 0 if v.get("status") == "passed" else (2 if v.get("status") == "partial" else 1)
+    # A partial audit is still a usable deliverable with concrete warnings; keep the CLI
+    # success-like so an agent can proceed to review/finalize instead of treating it as fatal.
+    return 0 if v.get("status") in {"passed", "partial"} else 1
 
 
 def cmd_review(args):

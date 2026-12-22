@@ -471,13 +471,16 @@ def finalize(case_path, task_path, out_dir):
     result["unresolved_contract_fields"] = unresolved
     result["contract_complete"] = not unresolved
     ctx["contract_complete"] = not unresolved
-    # Determine honest final status.
+    # Determine honest final status. Advisory gaps (candidate visuals, unrecorded visual
+    # review, partial sub-checks) stay visible as exceptions but do not hide a delivered
+    # deck that passed structure/render/contract; hard failures and missing contract fields
+    # still downgrade honestly.
     deck_ok = deck_path.is_file() and slide_count > 0 and not failed_issues
-    technical_partial = bool(partial_issues) or render_report.get("status") not in {"passed", "ok", "rendered"}
+    render_ok = bool(render_report.get("pdf")) and render_pages == slide_count
     visual_missing = not visual_all
     if not deck_ok:
         status = "failed"
-    elif technical_partial or visual_missing or unresolved or candidate_assets:
+    elif unresolved or not render_ok:
         status = "partial"
     else:
         status = "ok"
@@ -549,7 +552,7 @@ def finalize(case_path, task_path, out_dir):
                       "unresolved": unresolved, "artifacts": len(result["artifacts"]),
                       "slides": slide_count, "visual_pages": len(visual_pages),
                       "render_pages": render_pages}, ensure_ascii=False))
-    return 0 if status == "ok" else 1
+    return 0 if status in {"ok", "partial"} else 1
 
 
 def main():

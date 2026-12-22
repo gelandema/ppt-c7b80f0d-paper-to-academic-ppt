@@ -69,7 +69,7 @@
 - `verbatim_quote`：该页上的连续原文；脚本按 NFKC/空白归一后判断。图/表用完整真实图注，不要改成自己的复述。改述放在 `claim`/`bullets`，来源句保留原文。
 - `figure` / `table`：真实存在的编号，如 `Figure 3`、`Table 2` 或 `图 3`、`表 2`；只允许用编号加可选标点，不能写不存在的编号。
 - `source_bbox`：PDF 点坐标 `[x0,y0,x1,y1]`，可省略；写了就必须与实际页/图注相交。
-- `status`：`text_verified|verified_visual|candidate_visual|needs_review|unavailable`。`candidate_visual`/`needs_review` 会被构建/审校保留为候选，最终状态只能是 `partial`；确认裁剪无误后改为 `verified_visual`。
+- `status`：`text_verified|verified_visual|candidate_visual|needs_review|unavailable`。`candidate_visual`/`needs_review` 会被构建/审校保留为候选并写入 `result.json` 的 `exceptions`；确认裁剪无误后改为 `verified_visual`。候选标记本身不阻断技术通过的 deck 交付，但不要谎称已人工核对。
 - `figure_id`：对应 `figures.json` 的 `Fxx`，可选。
 - `transcription`：图内读数的显式转录，如 `"Figure 3 bars: control 120 ms, treated 80 ms"`；只能支持对应页上的数字核查，不替代文本引文。
 - `derivation`：可在单条 evidence 写安全算术表达式（也支持页级 `derivations` 列表）；结果必须等于 `value`，且所有输入数字必须在所引页可定位或来自同页转录。
